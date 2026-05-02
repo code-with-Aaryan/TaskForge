@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign Up — TaskForge</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0a0a0f; --surface: #111118; --surface2: #1a1a24;
+            --border: #2a2a3a; --accent: #6c63ff; --accent2: #ff6b6b;
+            --accent3: #43d9ad; --text: #e8e8f0; --text2: #9090a8; --text3: #5a5a72;
+            --mono: 'Space Mono', monospace; --sans: 'DM Sans', sans-serif;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font-family: var(--sans); min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 40px 20px; }
+        body::before { content: ''; position: fixed; top: -50%; left: -50%; width: 200%; height: 200%; background: radial-gradient(ellipse at 70% 30%, rgba(108,99,255,0.08) 0%, transparent 60%); pointer-events: none; }
+        .auth-box { width: 480px; }
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; justify-content: center; }
+        .brand-icon { width: 40px; height: 40px; background: var(--accent); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-weight: 700; font-size: 16px; color: white; }
+        .brand-name { font-family: var(--mono); font-size: 22px; font-weight: 700; }
+        .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 36px; }
+        h2 { font-family: var(--mono); font-size: 20px; margin-bottom: 4px; }
+        .subtitle { color: var(--text2); font-size: 14px; margin-bottom: 32px; }
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+        .form-group { margin-bottom: 18px; }
+        .form-label { display: block; font-size: 11px; font-weight: 600; color: var(--text2); margin-bottom: 6px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.08em; }
+        .form-control { background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); padding: 10px 14px; font-size: 14px; font-family: var(--sans); width: 100%; transition: border-color 0.15s; }
+        .form-control:focus { outline: none; border-color: var(--accent); }
+        .form-error { color: var(--accent2); font-size: 12px; margin-top: 4px; }
+        .form-help { color: var(--text3); font-size: 12px; margin-top: 4px; }
+        .role-options { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .role-option { display: none; }
+        .role-label { display: block; padding: 12px; border: 1px solid var(--border); border-radius: 8px; cursor: pointer; text-align: center; transition: all 0.15s; }
+        .role-label .role-title { font-size: 13px; font-weight: 600; display: block; }
+        .role-label .role-desc { font-size: 11px; color: var(--text3); display: block; margin-top: 2px; }
+        input[type=radio]:checked + .role-label { border-color: var(--accent); background: rgba(108,99,255,0.1); }
+        .btn-primary { background: var(--accent); color: white; border: none; width: 100%; padding: 12px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; font-family: var(--sans); transition: background 0.15s; }
+        .btn-primary:hover { background: #7c74ff; }
+        .link-row { text-align: center; font-size: 14px; color: var(--text2); margin-top: 20px; }
+        .link-row a { color: var(--accent); }
+        .alert-error { padding: 10px 14px; border-radius: 8px; margin-bottom: 16px; font-size: 13px; background: rgba(255,107,107,0.1); border: 1px solid rgba(255,107,107,0.3); color: var(--accent2); }
+    </style>
+</head>
+<body>
+<div class="auth-box">
+    <div class="brand">
+        <div class="brand-icon">TF</div>
+        <span class="brand-name">TaskForge</span>
+    </div>
+    <div class="card">
+        <h2>Create your account</h2>
+        <p class="subtitle">Start managing projects with your team</p>
+
+        {% for message in messages %}
+        <div class="alert-error">{{ message }}</div>
+        {% endfor %}
+
+        <form method="post">
+            {% csrf_token %}
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">First Name</label>
+                    {{ form.first_name }}
+                    {% for e in form.first_name.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Last Name</label>
+                    {{ form.last_name }}
+                    {% for e in form.last_name.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                {{ form.email }}
+                {% for e in form.email.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                {{ form.username }}
+                {% for e in form.username.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Role</label>
+                <div class="role-options">
+                    <div>
+                        <input type="radio" name="role" value="member" id="role_member" class="role-option" checked>
+                        <label for="role_member" class="role-label">
+                            <span class="role-title">👤 Member</span>
+                            <span class="role-desc">Work on assigned tasks</span>
+                        </label>
+                    </div>
+                    <div>
+                        <input type="radio" name="role" value="admin" id="role_admin" class="role-option">
+                        <label for="role_admin" class="role-label">
+                            <span class="role-title">⚡ Admin</span>
+                            <span class="role-desc">Manage projects & teams</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">Password</label>
+                    {{ form.password1 }}
+                    {% for e in form.password1.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm Password</label>
+                    {{ form.password2 }}
+                    {% for e in form.password2.errors %}<div class="form-error">{{ e }}</div>{% endfor %}
+                </div>
+            </div>
+            <button type="submit" class="btn-primary">Create Account →</button>
+        </form>
+        <div class="link-row">Already have an account? <a href="{% url 'login' %}">Sign in</a></div>
+    </div>
+</div>
+</body>
+</html>

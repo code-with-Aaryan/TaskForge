@@ -1,0 +1,196 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }}{% endblock %}
+{% block page_title %}/ projects / {{ project.name }}{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-6">
+    <div>
+        <div class="flex-center gap-2" style="margin-bottom: 8px">
+            <a href="{% url 'project_list' %}" class="text-muted text-sm">← Projects</a>
+        </div>
+        <div class="flex-center gap-2">
+            <h1 style="font-family: var(--mono); font-size: 22px">{{ project.name }}</h1>
+            <span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span>
+            <span class="badge badge-{{ project.priority }}">{{ project.get_priority_display }}</span>
+            {% if project.is_overdue %}<span class="badge badge-overdue">Overdue</span>{% endif %}
+        </div>
+        {% if project.description %}
+        <p class="text-muted" style="margin-top: 8px">{{ project.description }}</p>
+        {% endif %}
+    </div>
+    {% if can_manage %}
+    <div class="flex-center gap-2">
+        <a href="{% url 'project_edit' project.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+        <a href="{% url 'project_delete' project.pk %}" class="btn btn-danger btn-sm">Delete</a>
+    </div>
+    {% endif %}
+</div>
+
+<!-- Stats row -->
+<div class="stats-grid" style="grid-template-columns: repeat(5, 1fr); margin-bottom: 24px">
+    <div class="stat-card" style="--accent-color: #9090a8">
+        <div class="stat-value" style="font-size: 24px; color: #9090a8">{{ stats.total }}</div>
+        <div class="stat-label">Total Tasks</div>
+    </div>
+    <div class="stat-card" style="--accent-color: #6c63ff">
+        <div class="stat-value" style="font-size: 24px; color: #6c63ff">{{ stats.in_progress }}</div>
+        <div class="stat-label">In Progress</div>
+    </div>
+    <div class="stat-card" style="--accent-color: #ffd166">
+        <div class="stat-value" style="font-size: 24px; color: #ffd166">{{ stats.todo }}</div>
+        <div class="stat-label">To Do</div>
+    </div>
+    <div class="stat-card" style="--accent-color: #43d9ad">
+        <div class="stat-value" style="font-size: 24px; color: #43d9ad">{{ stats.done }}</div>
+        <div class="stat-label">Completed</div>
+    </div>
+    <div class="stat-card" style="--accent-color: #ff6b6b">
+        <div class="stat-value" style="font-size: 24px; color: #ff6b6b">{{ stats.overdue }}</div>
+        <div class="stat-label">Overdue</div>
+    </div>
+</div>
+
+<!-- Progress -->
+<div class="card" style="margin-bottom: 24px">
+    <div class="flex-between" style="margin-bottom: 8px">
+        <span class="text-sm" style="font-family: var(--mono)">Overall Progress</span>
+        <span class="text-sm mono">{{ project.progress_percentage }}%</span>
+    </div>
+    <div class="progress" style="height: 10px">
+        <div class="progress-bar" style="width: {{ project.progress_percentage }}%;
+            background: {% if project.progress_percentage == 100 %}#43d9ad{% else %}#6c63ff{% endif %}"></div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Tasks -->
+    <div class="card" style="grid-column: 1 / -1">
+        <div class="flex-between mb-4">
+            <h3 style="font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text2)">Tasks</h3>
+            <a href="{% url 'task_create' project.pk %}" class="btn btn-primary btn-sm">+ Add Task</a>
+        </div>
+
+        {% if tasks %}
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Title</th><th>Assignee</th><th>Status</th><th>Priority</th><th>Due Date</th><th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for task in tasks %}
+            <tr {% if task.is_overdue %}style="border-left: 2px solid #ff6b6b"{% endif %}>
+                <td>
+                    <a href="{% url 'task_detail' task.pk %}" style="color: var(--text)">{{ task.title }}</a>
+                    {% if task.is_overdue %}<span class="badge badge-overdue" style="margin-left: 6px">Overdue</span>{% endif %}
+                </td>
+                <td>
+                    {% if task.assignee %}
+                    <div class="flex-center gap-2">
+                        <div class="avatar" style="width: 24px; height: 24px; font-size: 10px">{{ task.assignee.initials }}</div>
+                        <span class="text-sm">{{ task.assignee.display_name }}</span>
+                    </div>
+                    {% else %}
+                    <span class="text-muted text-sm">Unassigned</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <form method="post" action="{% url 'task_status_update' task.pk %}" style="display: inline-flex; align-items: center; gap: 6px">
+                        {% csrf_token %}
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                        <select name="status" onchange="this.form.submit()" class="form-control" style="padding: 4px 8px; font-size: 12px; width: auto">
+                           {% for val, label in task.status_choices %}
+                            <option value="{{ val }}" {% if task.status == val %}selected{% endif %}>{{ label }}</option>
+                            {% endfor %}
+                        </select>
+                    </form>
+                </td>
+                <td><span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span></td>
+                <td class="text-sm {% if task.is_overdue %}" style="color: #ff6b6b"{% else %}text-muted"{% endif %}>
+                    {{ task.due_date|default:"—" }}
+                </td>
+                <td>
+                    <a href="{% url 'task_edit' task.pk %}" class="btn btn-ghost btn-sm">Edit</a>
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty-state">
+            <div class="icon">◻</div>
+            <h3>No tasks yet</h3>
+            <a href="{% url 'task_create' project.pk %}" class="btn btn-primary" style="margin-top: 12px">+ Create First Task</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Team Members -->
+<div class="card" style="margin-top: 24px">
+    <div class="flex-between mb-4">
+        <h3 style="font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text2)">
+            Team Members ({{ members|length }})
+        </h3>
+    </div>
+
+    <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: {% if can_manage %}20px{% else %}0{% endif %}">
+    {% for membership in members %}
+    <div class="card card-sm flex-center gap-2" style="padding: 10px 14px; flex-direction: row">
+        <div class="avatar" style="width: 32px; height: 32px; font-size: 11px">{{ membership.user.initials }}</div>
+        <div>
+            <div style="font-size: 13px; font-weight: 600">{{ membership.user.display_name }}</div>
+            <div class="text-xs text-muted">{{ membership.role }}</div>
+        </div>
+        {% if can_manage and membership.user != project.owner %}
+        <form method="post" action="{% url 'remove_member' project.pk membership.user.pk %}" style="margin-left: 8px">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-ghost btn-sm" style="color: var(--accent2)" title="Remove">✕</button>
+        </form>
+        {% endif %}
+    </div>
+    {% endfor %}
+    </div>
+
+    {% if can_manage %}
+    <div style="border-top: 1px solid var(--border); padding-top: 16px">
+        <h4 style="font-family: var(--mono); font-size: 12px; color: var(--text2); margin-bottom: 12px">Add Member</h4>
+        <form method="post" action="{% url 'add_member' project.pk %}" class="flex-center gap-2">
+            {% csrf_token %}
+            <div style="flex: 1">{{ add_member_form.email }}</div>
+            <div style="width: 130px">{{ add_member_form.role }}</div>
+            <button type="submit" class="btn btn-primary btn-sm">Add</button>
+        </form>
+        {% if add_member_form.email.errors %}
+        <div class="form-error" style="margin-top: 6px">{{ add_member_form.email.errors.0 }}</div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+
+<!-- Meta info -->
+<div class="card" style="margin-top: 24px">
+    <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px">
+        <div>
+            <div class="form-label">Owner</div>
+            <div class="text-sm">{{ project.owner.display_name }}</div>
+        </div>
+        {% if project.start_date %}
+        <div>
+            <div class="form-label">Start Date</div>
+            <div class="text-sm">{{ project.start_date }}</div>
+        </div>
+        {% endif %}
+        {% if project.due_date %}
+        <div>
+            <div class="form-label">Due Date</div>
+            <div class="text-sm {% if project.is_overdue %}" style="color: #ff6b6b"{% endif %}">{{ project.due_date }}</div>
+        </div>
+        {% endif %}
+        <div>
+            <div class="form-label">Created</div>
+            <div class="text-sm">{{ project.created_at|date:"M d, Y" }}</div>
+        </div>
+    </div>
+</div>
+{% endblock %}

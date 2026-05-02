@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block page_title %}/ profile{% endblock %}
+
+{% block content %}
+<div style="max-width: 560px">
+    <div style="margin-bottom: 24px">
+        <h1 style="font-family: var(--mono); font-size: 22px">Profile Settings</h1>
+    </div>
+
+    <!-- User info card -->
+    <div class="card" style="margin-bottom: 24px; display: flex; align-items: center; gap: 20px">
+        <div class="avatar" style="width: 64px; height: 64px; font-size: 22px; flex-shrink: 0">{{ user.initials }}</div>
+        <div>
+            <div style="font-size: 20px; font-weight: 700">{{ user.display_name }}</div>
+            <div class="text-muted text-sm">{{ user.email }}</div>
+            <div style="margin-top: 6px"><span class="badge badge-{{ user.role }}">{{ user.role }}</span></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3 style="font-family: var(--mono); font-size: 13px; text-transform: uppercase; color: var(--text2); margin-bottom: 20px; letter-spacing: 0.1em">Update Profile</h3>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="grid-2">
+                <div class="form-group">
+                    <label class="form-label">First Name</label>
+                    {{ form.first_name }}
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Last Name</label>
+                    {{ form.last_name }}
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Username</label>
+                {{ form.username }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Bio</label>
+                {{ form.bio }}
+            </div>
+            <div class="form-group">
+                <label class="form-label">Avatar</label>
+                {{ form.avatar }}
+            </div>
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+        </form>
+    </div>
+
+    <!-- Stats -->
+    <div class="card" style="margin-top: 24px">
+        <h3 style="font-family: var(--mono); font-size: 13px; text-transform: uppercase; color: var(--text2); margin-bottom: 16px; letter-spacing: 0.1em">Your Activity</h3>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; text-align: center">
+            <div>
+                <div style="font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--accent)">
+                    {{ user.owned_projects.count }}
+                </div>
+                <div class="text-xs text-muted">Projects Owned</div>
+            </div>
+            <div>
+                <div style="font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--accent3)">
+                    {{ user.assigned_tasks.count }}
+                </div>
+                <div class="text-xs text-muted">Tasks Assigned</div>
+            </div>
+            <div>
+                <div style="font-family: var(--mono); font-size: 24px; font-weight: 700; color: var(--accent4)">
+                    {{ user.created_tasks.count }}
+                </div>
+                <div class="text-xs text-muted">Tasks Created</div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

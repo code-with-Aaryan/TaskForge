@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Projects{% endblock %}
+{% block page_title %}/ projects{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-6">
+    <div>
+        <h1 style="font-family: var(--mono); font-size: 22px; font-weight: 700">Projects</h1>
+        <p class="text-muted text-sm">{{ projects|length }} project{{ projects|length|pluralize }}</p>
+    </div>
+    <a href="{% url 'project_create' %}" class="btn btn-primary">+ New Project</a>
+</div>
+
+<!-- Filters -->
+<div class="card card-sm mb-6">
+    <form method="get" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap">
+        <div>
+            <label class="form-label">Search</label>
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Search projects..." class="form-control" style="width: 220px">
+        </div>
+        <div>
+            <label class="form-label">Status</label>
+            <select name="status" class="form-control" style="width: 140px">
+                <option value="">All Status</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label">Priority</label>
+            <select name="priority" class="form-control" style="width: 140px">
+                <option value="">All Priority</option>
+                {% for value, label in priority_choices %}
+                <option value="{{ value }}" {% if current_priority == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        {% if current_status or current_priority or search_query %}
+        <a href="{% url 'project_list' %}" class="btn btn-ghost">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if projects %}
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px">
+{% for project in projects %}
+<div class="card" style="position: relative; transition: border-color 0.15s" onmouseover="this.style.borderColor='var(--border2)'" onmouseout="this.style.borderColor='var(--border)'">
+    <!-- Priority stripe -->
+    <div style="position: absolute; top: 0; left: 0; width: 3px; height: 100%; border-radius: 12px 0 0 12px;
+        background: {% if project.priority == 'critical' %}#ff6b6b{% elif project.priority == 'high' %}#ffd166{% elif project.priority == 'medium' %}#6c63ff{% else %}#43d9ad{% endif %}">
+    </div>
+    <div style="padding-left: 8px">
+        <div class="flex-between mb-4">
+            <span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span>
+            {% if project.is_overdue %}<span class="badge badge-overdue">Overdue</span>{% endif %}
+        </div>
+        <h3 style="font-size: 16px; font-weight: 600; margin-bottom: 6px">
+            <a href="{% url 'project_detail' project.pk %}" style="color: var(--text); text-decoration: none">{{ project.name }}</a>
+        </h3>
+        {% if project.description %}
+        <p class="text-sm text-muted" style="margin-bottom: 12px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden">
+            {{ project.description }}
+        </p>
+        {% endif %}
+        <div class="flex-between text-xs text-muted" style="margin-bottom: 8px">
+            <span>{{ project.completed_task_count }}/{{ project.task_count }} tasks done</span>
+            <span>{{ project.progress_percentage }}%</span>
+        </div>
+        <div class="progress" style="margin-bottom: 12px">
+            <div class="progress-bar" style="width: {{ project.progress_percentage }}%;
+                background: {% if project.progress_percentage == 100 %}#43d9ad{% else %}#6c63ff{% endif %}"></div>
+        </div>
+        <div class="flex-between">
+            <span class="text-xs text-muted">by {{ project.owner.display_name }}</span>
+            {% if project.due_date %}
+            <span class="text-xs {% if project.is_overdue %}" style="color: #ff6b6b"{% else %}text-muted"{% endif %}>
+                Due {{ project.due_date }}
+            </span>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endfor %}
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="icon">◫</div>
+    <h3>No projects found</h3>
+    <p>{% if search_query or current_status %}Try clearing your filters.{% else %}Get started by creating your first project.{% endif %}</p>
+    <a href="{% url 'project_create' %}" class="btn btn-primary" style="margin-top: 16px">+ Create Project</a>
+</div>
+{% endif %}
+{% endblock %}

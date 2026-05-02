@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block title %}My Tasks{% endblock %}
+{% block page_title %}/ my tasks{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-6">
+    <div>
+        <h1 style="font-family: var(--mono); font-size: 22px">My Tasks</h1>
+        <p class="text-muted text-sm">{{ tasks|length }} task{{ tasks|length|pluralize }} assigned to you</p>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card card-sm mb-6">
+    <form method="get" style="display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap">
+        <div>
+            <label class="form-label">Search</label>
+            <input type="text" name="q" value="{{ search_query }}" placeholder="Search tasks..." class="form-control" style="width: 200px">
+        </div>
+        <div>
+            <label class="form-label">Status</label>
+            <select name="status" class="form-control" style="width: 140px">
+                <option value="">All Status</option>
+                {% for value, label in status_choices %}
+                <option value="{{ value }}" {% if current_status == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div>
+            <label class="form-label">Priority</label>
+            <select name="priority" class="form-control" style="width: 140px">
+                <option value="">All Priority</option>
+                {% for value, label in priority_choices %}
+                <option value="{{ value }}" {% if current_priority == value %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="btn btn-secondary">Filter</button>
+        {% if current_status or current_priority or search_query %}
+        <a href="{% url 'task_list' %}" class="btn btn-ghost">Clear</a>
+        {% endif %}
+    </form>
+</div>
+
+{% if tasks %}
+<div class="card">
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Task</th><th>Project</th><th>Status</th><th>Priority</th><th>Due Date</th><th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for task in tasks %}
+        <tr {% if task.is_overdue %}style="border-left: 2px solid #ff6b6b"{% endif %}>
+            <td>
+                <a href="{% url 'task_detail' task.pk %}" style="color: var(--text); font-weight: 500">{{ task.title }}</a>
+                {% if task.is_overdue %}<span class="badge badge-overdue" style="margin-left: 6px">Overdue</span>{% endif %}
+            </td>
+            <td>
+                <a href="{% url 'project_detail' task.project.pk %}" class="text-muted text-sm">{{ task.project.name }}</a>
+            </td>
+            <td>
+                <form method="post" action="{% url 'task_status_update' task.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <select name="status" onchange="this.form.submit()" class="form-control" style="padding: 4px 8px; font-size: 12px; width: auto">
+                        {% for val, label in task.STATUS_CHOICES %}
+                        <option value="{{ val }}" {% if task.status == val %}selected{% endif %}>{{ label }}</option>
+                        {% endfor %}
+                    </select>
+                </form>
+            </td>
+            <td><span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span></td>
+            <td class="text-sm {% if task.is_overdue %}" style="color: #ff6b6b"{% else %}text-muted"{% endif %}>
+                {{ task.due_date|default:"—" }}
+            </td>
+            <td>
+                <a href="{% url 'task_detail' task.pk %}" class="btn btn-ghost btn-sm">View</a>
+                <a href="{% url 'task_edit' task.pk %}" class="btn btn-ghost btn-sm">Edit</a>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<div class="empty-state">
+    <div class="icon">◻</div>
+    <h3>No tasks found</h3>
+    <p>{% if search_query or current_status %}Try clearing your filters.{% else %}You have no tasks assigned to you yet.{% endif %}</p>
+</div>
+{% endif %}
+{% endblock %}

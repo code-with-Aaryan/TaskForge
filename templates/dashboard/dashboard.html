@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block page_title %}/ dashboard{% endblock %}
+
+{% block content %}
+<div class="stats-grid">
+    <div class="stat-card" style="--accent-color: #6c63ff">
+        <div class="stat-value" style="color: #6c63ff">{{ stats.total_projects }}</div>
+        <div class="stat-label">Total Projects</div>
+    </div>
+    <div class="stat-card" style="--accent-color: #43d9ad">
+        <div class="stat-value" style="color: #43d9ad">{{ stats.active_projects }}</div>
+        <div class="stat-label">Active Projects</div>
+    </div>
+    <div class="stat-card" style="--accent-color: #6c63ff">
+        <div class="stat-value" style="color: #6c63ff">{{ stats.total_tasks }}</div>
+        <div class="stat-label">My Tasks</div>
+    </div>
+    <div class="stat-card" style="--accent-color: #43d9ad">
+        <div class="stat-value" style="color: #43d9ad">{{ stats.completed_tasks }}</div>
+        <div class="stat-label">Completed Tasks</div>
+    </div>
+    <div class="stat-card" style="--accent-color: #ffd166">
+        <div class="stat-value" style="color: #ffd166">{{ stats.in_progress_tasks }}</div>
+        <div class="stat-label">In Progress</div>
+    </div>
+    <div class="stat-card" style="--accent-color: #ff6b6b">
+        <div class="stat-value" style="color: #ff6b6b">{{ stats.overdue_tasks }}</div>
+        <div class="stat-label">Overdue</div>
+    </div>
+</div>
+
+<div class="grid-2">
+    <!-- Recent Projects -->
+    <div class="card">
+        <div class="flex-between mb-4">
+            <h3 style="font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text2)">Recent Projects</h3>
+            <a href="{% url 'project_list' %}" class="btn btn-ghost btn-sm">View all</a>
+        </div>
+        {% if recent_projects %}
+        {% for project in recent_projects %}
+        <a href="{% url 'project_detail' project.pk %}" style="display: block; text-decoration: none;">
+            <div style="padding: 12px 0; border-bottom: 1px solid var(--border);">
+                <div class="flex-between mb-4">
+                    <span style="font-size: 14px; font-weight: 600; color: var(--text)">{{ project.name }}</span>
+                    <span class="badge badge-{{ project.status }}">{{ project.get_status_display }}</span>
+                </div>
+                <div class="flex-between text-sm text-muted" style="margin-bottom: 6px">
+                    <span>{{ project.completed_task_count }}/{{ project.task_count }} tasks</span>
+                    <span>{{ project.progress_percentage }}%</span>
+                </div>
+                <div class="progress">
+                    <div class="progress-bar" style="width: {{ project.progress_percentage }}%"></div>
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state" style="padding: 32px 16px">
+            <div class="icon">◫</div>
+            <p>No projects yet. <a href="{% url 'project_create' %}">Create one</a></p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- My Tasks -->
+    <div class="card">
+        <div class="flex-between mb-4">
+            <h3 style="font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text2)">My Tasks</h3>
+            <a href="{% url 'task_list' %}" class="btn btn-ghost btn-sm">View all</a>
+        </div>
+        {% if my_tasks %}
+        {% for task in my_tasks %}
+        <a href="{% url 'task_detail' task.pk %}" style="display: block; text-decoration: none;">
+            <div style="padding: 10px 0; border-bottom: 1px solid var(--border);" class="{% if task.is_overdue %}overdue-row{% endif %}">
+                <div class="flex-between">
+                    <span style="font-size: 13px; color: var(--text)">{{ task.title }}</span>
+                    <span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                </div>
+                <div class="flex-center gap-2" style="margin-top: 4px">
+                    <span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span>
+                    <span class="text-xs text-muted">{{ task.project.name }}</span>
+                    {% if task.due_date %}
+                    <span class="text-xs {% if task.is_overdue %}" style="color: #ff6b6b"{% else %}text-muted"{% endif %}>Due {{ task.due_date }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        </a>
+        {% endfor %}
+        {% else %}
+        <div class="empty-state" style="padding: 32px 16px">
+            <div class="icon">◻</div>
+            <p>No tasks assigned to you.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+{% if overdue_tasks %}
+<div class="card" style="margin-top: 24px; border-color: rgba(255,107,107,0.3)">
+    <div class="flex-between mb-4">
+        <h3 style="font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: #ff6b6b">⚠ Overdue Tasks</h3>
+        <span class="badge badge-overdue">{{ overdue_tasks|length }} overdue</span>
+    </div>
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Task</th><th>Project</th><th>Due Date</th><th>Priority</th><th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for task in overdue_tasks %}
+        <tr>
+            <td><a href="{% url 'task_detail' task.pk %}">{{ task.title }}</a></td>
+            <td class="text-muted">{{ task.project.name }}</td>
+            <td style="color: #ff6b6b">{{ task.due_date }}</td>
+            <td><span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span></td>
+            <td>
+                <form method="post" action="{% url 'task_status_update' task.pk %}" style="display:inline">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="done">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="btn btn-sm btn-secondary">Mark Done</button>
+                </form>
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
+{% endblock %}

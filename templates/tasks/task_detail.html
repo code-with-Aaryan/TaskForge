@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ task.title }}{% endblock %}
+{% block page_title %}/ tasks / {{ task.title|truncatechars:30 }}{% endblock %}
+
+{% block content %}
+<div class="flex-between mb-6">
+    <div>
+        <a href="{% url 'project_detail' task.project.pk %}" class="text-muted text-sm">← {{ task.project.name }}</a>
+        <div class="flex-center gap-2" style="margin-top: 8px">
+            <h1 style="font-family: var(--mono); font-size: 20px">{{ task.title }}</h1>
+            {% if task.is_overdue %}<span class="badge badge-overdue">Overdue</span>{% endif %}
+        </div>
+    </div>
+    {% if can_edit %}
+    <div class="flex-center gap-2">
+        <a href="{% url 'task_edit' task.pk %}" class="btn btn-secondary btn-sm">Edit</a>
+        <a href="{% url 'task_delete' task.pk %}" class="btn btn-danger btn-sm">Delete</a>
+    </div>
+    {% endif %}
+</div>
+
+<div class="grid-2">
+    <!-- Task info -->
+    <div>
+        <div class="card mb-6">
+            {% if task.description %}
+            <div style="margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid var(--border)">
+                <div class="form-label">Description</div>
+                <p style="font-size: 14px; line-height: 1.6; white-space: pre-wrap">{{ task.description }}</p>
+            </div>
+            {% endif %}
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px">
+                <div>
+                    <div class="form-label">Status</div>
+                    <span class="badge badge-{{ task.status }}">{{ task.get_status_display }}</span>
+                </div>
+                <div>
+                    <div class="form-label">Priority</div>
+                    <span class="badge badge-{{ task.priority }}">{{ task.get_priority_display }}</span>
+                </div>
+                <div>
+                    <div class="form-label">Assignee</div>
+                    {% if task.assignee %}
+                    <div class="flex-center gap-2">
+                        <div class="avatar" style="width: 28px; height: 28px; font-size: 11px">{{ task.assignee.initials }}</div>
+                        <span class="text-sm">{{ task.assignee.display_name }}</span>
+                    </div>
+                    {% else %}
+                    <span class="text-muted text-sm">Unassigned</span>
+                    {% endif %}
+                </div>
+                <div>
+                    <div class="form-label">Created By</div>
+                    <span class="text-sm">{{ task.created_by.display_name }}</span>
+                </div>
+                {% if task.due_date %}
+                <div>
+                    <div class="form-label">Due Date</div>
+                    <span class="text-sm {% if task.is_overdue %}" style="color: #ff6b6b"{% endif %}">{{ task.due_date }}</span>
+                </div>
+                {% endif %}
+                {% if task.completed_at %}
+                <div>
+                    <div class="form-label">Completed</div>
+                    <span class="text-sm">{{ task.completed_at|date:"M d, Y" }}</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        {% if can_edit %}
+        <!-- Quick status update -->
+        <div class="card">
+            <div class="form-label" style="margin-bottom: 12px">Quick Status Update</div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+                {% for val, label in task.STATUS_CHOICES %}
+                <form method="post" action="{% url 'task_status_update' task.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="status" value="{{ val }}">
+                    <input type="hidden" name="next" value="{{ request.path }}">
+                    <button type="submit" class="btn btn-sm {% if task.status == val %}btn-primary{% else %}btn-secondary{% endif %}">
+                        {{ label }}
+                    </button>
+                </form>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Comments -->
+    <div>
+        <div class="card">
+            <h3 style="font-family: var(--mono); font-size: 13px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text2); margin-bottom: 16px">
+                Comments ({{ comments|length }})
+            </h3>
+            {% for comment in comments %}
+            <div style="margin-bottom: 16px; padding-bottom: 16px; border-bottom: 1px solid var(--border)">
+                <div class="flex-center gap-2" style="margin-bottom: 8px">
+                    <div class="avatar" style="width: 28px; height: 28px; font-size: 11px">{{ comment.author.initials }}</div>
+                    <span style="font-size: 13px; font-weight: 600">{{ comment.author.display_name }}</span>
+                    <span class="text-xs text-muted">{{ comment.created_at|date:"M d, Y H:i" }}</span>
+                </div>
+                <p style="font-size: 14px; line-height: 1.5; padding-left: 36px; white-space: pre-wrap">{{ comment.content }}</p>
+            </div>
+            {% empty %}
+            <p class="text-muted text-sm" style="margin-bottom: 16px">No comments yet. Be the first to comment!</p>
+            {% endfor %}
+
+            <form method="post">
+                {% csrf_token %}
+                <div class="form-group">
+                    {{ comment_form.content }}
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Add Comment</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,26 @@
+/* TaskForge - Additional global styles */
+/* Most styling is inline in base.html for easy customization */
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #0a0a0f; }
+::-webkit-scrollbar-thumb { background: #2a2a3a; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #3a3a4e; }
+
+/* Select arrow color */
+select.form-control {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%239090a8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 10px center;
+    padding-right: 32px !important;
+}
+
+/* File input */
+input[type=file].form-control { padding: 7px 14px; }
+
+/* Focus ring */
+button:focus-visible, a:focus-visible { outline: 2px solid #6c63ff; outline-offset: 2px; }
+
+/* Smooth transitions */
+.card, .nav-link, .btn { transition: all 0.15s ease; }
